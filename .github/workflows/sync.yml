@@ -1,0 +1,27 @@
+# Render's free plan sleeps after 15 idle minutes, and the in-app scheduler sleeps with it.
+# This wakes it up and syncs everyone.
+name: Sync
+
+on:
+  schedule:
+    - cron: "7,37 * * * *" # off the hour, when GitHub delays scheduled runs the most
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: sync
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Call the sync endpoint
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --retry 3 --retry-delay 20 --retry-all-errors --max-time 300 \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            "$BACKEND_URL/api/cron/sync"

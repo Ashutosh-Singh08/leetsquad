@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum GroupRole {
+  OWNER
+  MEMBER
+}
+
+model User {
+  id               String   @id @default(uuid())
+  name             String
+  email            String   @unique
+  /// bcrypt hash. Null for accounts created through Google.
+  passwordHash     String?
+  /// Google's stable account id. Null for email/password accounts.
+  googleId         String?  @unique
+  /// Canonical handle as returned by LeetCode. Null until onboarding is done.
+  leetcodeUsername String?  @unique
+  avatarUrl        String?
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  /// Doubles as a lease, so overlapping cron and manual runs never fetch a user twice.
+  lastSyncAttemptAt DateTime? @db.Timestamptz(3)
+  lastSyncedAt      DateTime? @db.Timestamptz(3)
+  lastSyncError     String?
+  /// Created by the seed script with a made-up handle; skipped by sync.
+  isDemo            Boolean   @default(false)
+
+  memberships GroupMember[]
+  solves      SolvedProblem[]
+}
+
+model Group {
+  id               String    @id @default(uuid())
+  name             String
+  inviteCode       String    @unique @db.VarChar(6)
+  /// IANA zone name. Decides when this group's day starts and ends.
+  timezone         String    @default("UTC")
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  /// Drives the "Sync now" cooldown.
+  lastManualSyncAt DateTime? @db.Timestamptz(3)
+
+  members GroupMember[]
+}
+
+model GroupMember {
+  id       String    @id @default(uuid())
+  userId   String
+  groupId  String
+  role     GroupRole @default(MEMBER)
+  joinedAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+  @@index([groupId])
+}
+
+/// One row per user, problem and UTC day.
+///
+/// A user can be in groups with different timezones, so the group-local day is
+/// worked out when reading. A group's midnight splits a UTC day into two parts,
+/// and keeping the first and last accepted time is enough to know whether the
+/// problem was solved in each part.
+model SolvedProblem {
+  id           String     @id @default(uuid())
+  userId       String
+  problemSlug  String
+  problemTitle String
+  difficulty   Difficulty
+  /// UTC calendar day of solvedAt.
+  solvedDate   DateTime   @db.Date
+  /// First accepted submission that UTC day.
+  solvedAt     DateTime   @db.Timestamptz(3)
+  /// Last accepted submission that UTC day. Equals solvedAt when there was only one.
+  lastSolvedAt DateTime   @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, problemSlug, solvedDate])
+  @@index([userId, solvedDate])
+}
+
+/// Difficulty cache. LeetCode's recent submissions list doesn't include it.
+model Problem {
+  slug       String     @id
+  title      String
+  difficulty Difficulty
+}

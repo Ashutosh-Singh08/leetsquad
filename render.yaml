@@ -1,0 +1,24 @@
+# The backend: API routes, LeetCode MCP server and background sync.
+# Pages are served by Vercel, which forwards /api requests here.
+services:
+  - type: web
+    name: leetsquad-api
+    runtime: node
+    plan: free
+    region: virginia
+    branch: main
+    # Render sets NODE_ENV=production, which would otherwise leave out the build tools.
+    buildCommand: npm ci --include=dev && npm run db:migrate && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 22.20.0
+      - key: DATABASE_URL
+        sync: false
+      - key: NEXTAUTH_URL # the Vercel URL
+        sync: false
+      - key: NEXTAUTH_SECRET # same value as on Vercel
+        sync: false
+      - key: CRON_SECRET
+        sync: false
