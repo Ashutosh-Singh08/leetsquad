@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Call the sync endpoint
         env:
-          BACKEND_URL: ${{ vars.BACKEND_URL }}
+          BACKEND_URL: https://leetsquad-api.onrender.com
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           curl --fail-with-body --silent --show-error \

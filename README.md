@@ -1,5 +1,7 @@
 # LeetSquad
 
+**Live:** https://leetsquad-woad.vercel.app
+
 A private daily LeetCode leaderboard for friends. Everyone links a LeetCode username, and LeetSquad reads their accepted submissions through a LeetCode MCP server and ranks the squad every day.
 
 **Stack:** Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, PostgreSQL with Prisma, NextAuth, `@jinzcdev/leetcode-mcp-server`.
@@ -117,7 +119,7 @@ The browser only talks to Vercel, which forwards `/api` to `BACKEND_URL`, so the
 
 `BACKEND_URL` is read at build time: redeploy Vercel after changing it.
 
-For the scheduled sync, add the repository variable `BACKEND_URL` and the secret `CRON_SECRET` on GitHub.
+For the scheduled sync, add the secret `CRON_SECRET` on GitHub, with the same value as on Render. The backend address is in `.github/workflows/sync.yml`.
 
 On Render's free plan the backend sleeps after 15 idle minutes, and the first request after that takes about a minute.
 
