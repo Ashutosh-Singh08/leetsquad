@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: "7,37 * * * *" # off the hour, when GitHub delays scheduled runs the most
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/sync.yml]
 
 permissions: {}
 
@@ -21,7 +24,19 @@ jobs:
           BACKEND_URL: https://leetsquad-api.onrender.com
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          curl --fail-with-body --silent --show-error \
-            --retry 3 --retry-delay 20 --retry-all-errors --max-time 300 \
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::The repository secret CRON_SECRET is not set."
+            exit 1
+          fi
+          status=$(curl --silent --show-error --output body.txt --write-out '%{http_code}' \
+            --retry 3 --retry-delay 20 --retry-connrefused --max-time 300 \
             --header "Authorization: Bearer $CRON_SECRET" \
-            "$BACKEND_URL/api/cron/sync"
+            "$BACKEND_URL/api/cron/sync")
+          cat body.txt
+          if [ "$status" = 401 ]; then
+            echo "::error::The backend rejected CRON_SECRET. It must match the value on Render."
+            exit 1
+          elif [ "$status" != 200 ]; then
+            echo "::error::The backend answered with HTTP $status."
+            exit 1
+          fi
