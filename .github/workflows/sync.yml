@@ -1,5 +1,5 @@
 # Render's free plan sleeps after 15 idle minutes, and the in-app scheduler sleeps with it.
-# This wakes it up and syncs everyone.
+# This wakes it up, and the server syncs everyone when it starts. No secrets needed.
 name: Sync
 
 on:
@@ -19,24 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Call the sync endpoint
-        env:
-          BACKEND_URL: https://leetsquad-api.onrender.com
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      - name: Wake the backend
         run: |
-          if [ -z "$CRON_SECRET" ]; then
-            echo "::error::The repository secret CRON_SECRET is not set."
-            exit 1
-          fi
-          status=$(curl --silent --show-error --output body.txt --write-out '%{http_code}' \
-            --retry 3 --retry-delay 20 --retry-connrefused --max-time 300 \
-            --header "Authorization: Bearer $CRON_SECRET" \
-            "$BACKEND_URL/api/cron/sync")
-          cat body.txt
-          if [ "$status" = 401 ]; then
-            echo "::error::The backend rejected CRON_SECRET. It must match the value on Render."
-            exit 1
-          elif [ "$status" != 200 ]; then
-            echo "::error::The backend answered with HTTP $status."
-            exit 1
-          fi
+          curl --fail --silent --show-error --output /dev/null --write-out 'HTTP %{http_code} in %{time_total}s\n' \
+            --retry 3 --retry-delay 20 --retry-all-errors --max-time 120 \
+            https://leetsquad-api.onrender.com/

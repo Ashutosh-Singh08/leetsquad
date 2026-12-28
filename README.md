@@ -79,7 +79,9 @@ The code is in `src/lib/leetcode`: `mcp-client.ts` (connection), `normalize.ts` 
 - **In the background**, every 30 minutes for everyone in a squad, and at 11:59 PM in each squad's own timezone. This runs inside the Next.js server.
 - A person is never fetched twice within 60 seconds, so running several instances is safe.
 
-When the server can't stay awake, call the sync endpoint from outside with `Authorization: Bearer <CRON_SECRET>`: `GET /api/cron/sync` for everyone, or `GET /api/cron/sync?scope=end-of-day` for only the squads whose day is ending. `.github/workflows/sync.yml` does the first every 30 minutes. A late run is still correct, because solves are counted by their LeetCode timestamp.
+In production the server also syncs everyone when it starts. On a host that sleeps when idle, a plain request to any page is therefore enough to wake it and update the scores. `.github/workflows/sync.yml` does that every 30 minutes. A late run is still correct, because solves are counted by their LeetCode timestamp.
+
+An external scheduler can also call `GET /api/cron/sync` for everyone, or `GET /api/cron/sync?scope=end-of-day` for only the squads whose day is ending, with `Authorization: Bearer <CRON_SECRET>`.
 
 ## API
 
@@ -113,13 +115,13 @@ All routes return JSON and use the session cookie. Errors look like `{ "error": 
 | `NEXTAUTH_URL` | the Vercel URL | the Vercel URL |
 | `NEXTAUTH_SECRET` | same | same |
 | `BACKEND_URL` | the Render URL | not set |
-| `CRON_SECRET` | not set | set |
+| `CRON_SECRET` | not set | optional |
 
 The browser only talks to Vercel, which forwards `/api` to `BACKEND_URL`, so the session cookie stays on one domain. Pages read the database directly and stay fast while Render is asleep.
 
 `BACKEND_URL` is read at build time: redeploy Vercel after changing it.
 
-For the scheduled sync, add the secret `CRON_SECRET` on GitHub, with the same value as on Render. The backend address is in `.github/workflows/sync.yml`.
+The scheduled sync needs no setup on GitHub. If the backend address changes, update it in `.github/workflows/sync.yml`.
 
 On Render's free plan the backend sleeps after 15 idle minutes, and the first request after that takes about a minute.
 

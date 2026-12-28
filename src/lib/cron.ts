@@ -22,4 +22,7 @@ export function startCron() {
   // minutes cover 11:59 PM everywhere.
   cron.schedule("14,29,44,59 * * * *", () => run("end-of-day"), { noOverlap: true });
   console.log("[cron] Background sync scheduled.");
+
+  // Hosts that sleep when idle miss their schedule, so catch up on waking.
+  if (process.env.NODE_ENV === "production") void run("all");
 }
