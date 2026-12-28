@@ -107,7 +107,7 @@ All routes return JSON and use the session cookie. Errors look like `{ "error": 
 | --- | --- | --- |
 | Runs | Pages | API routes, LeetCode MCP server, background sync, migrations |
 | Config | Defaults | `render.yaml` |
-| `DATABASE_URL` | same | same |
+| `DATABASE_URL` | pooled connection string | direct one, same database (migrations need it) |
 | `NEXTAUTH_URL` | the Vercel URL | the Vercel URL |
 | `NEXTAUTH_SECRET` | same | same |
 | `BACKEND_URL` | the Render URL | not set |
